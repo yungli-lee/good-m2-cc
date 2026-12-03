@@ -8,7 +8,7 @@ export type ImportedOfficialRow = {
   sourceId:string; date:string; area:string; kind:string; price:string|null;
   landPing:number|null; buildingPing:number|null; floorCount:string|null;
   isLandOnly:boolean; unitPriceWanPing:number|null; unitPriceSource:"official"|"calculated"|null;
-  buildingAge:number|null; note:string; cancellation:string; special:boolean;
+  buildingAge:number|null; layout?:string|null; note:string; cancellation:string; special:boolean;
   ping:number|null; sourcePeriod:string|null; id:number;
   latitude:null;longitude:null;locationPrecision:"unlocated";
 };
@@ -254,6 +254,12 @@ export async function importOfficialXls(file:File):Promise<OfficialImport>{
     const age=num(r["屋齡"]||"") ?? num(bset[0]?.["屋齡"]||"");
     const floorField=r["樓別/樓高"]||"";
     const floor=floorField.includes("/")?floorField.split("/").at(-1)?.trim():bset[0]?.["總層數"];
+    const layoutRaw=(r["格局"]||r["建物現況格局"]||"").trim();
+    const layoutMatch=/^(\d+)\s*房\s*(\d+)\s*廳\s*(\d+)\s*衛$/.exec(layoutRaw);
+    const layoutSlash=/^(\d+)\s*[/／]\s*(\d+)\s*[/／]\s*(\d+)$/.exec(layoutRaw);
+    const counts=[["建物現況格局-房","房"],["建物現況格局-廳","廳"],["建物現況格局-衛","衛"]].map(([a,b])=>(r[a]||r[b]||"").trim());
+    const parts=layoutMatch||layoutSlash;
+    const layout=parts?parts[1]+"房"+parts[2]+"廳"+parts[3]+"衛":counts.every(x=>/^\d+$/.test(x))?counts[0]+"房"+counts[1]+"廳"+counts[2]+"衛":layoutRaw||null;
     const note=r["備註"]||"";
     const kind=isLandOnly?"土地":(r["型態"]||r["交易標的"]||"");
     const officialUnit=num(r["單價(萬元/坪)"]||"");
@@ -265,6 +271,7 @@ export async function importOfficialXls(file:File):Promise<OfficialImport>{
       id:i+1,sourceId:"official-upload:"+digest+":"+index,
       date,area:address,kind,price:String(price),
       landPing:land,buildingPing:isLandOnly?null:build,floorCount:isLandOnly?null:floor||null,buildingAge:isLandOnly?null:age,
+      layout:isLandOnly?null:layout,
       isLandOnly,unitPriceWanPing,unitPriceSource,
       ping:build??land,note,cancellation:"",special:suspicious.test(note),
       sourcePeriod:null,latitude:null,longitude:null,locationPrecision:"unlocated"

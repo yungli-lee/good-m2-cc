@@ -7,7 +7,7 @@ const standards=[
 ["查詢範圍與期間","查詢種類、期間與匯出時間，依本報告首頁『官方查詢條件』所示。"],
 ["不同物件不能直接類比","透天、大樓、華廈、預售及土地的單價基礎不同；屋齡、臨路、土地條件及生活圈不同亦可能使價格不可直接相比。"],
 ["官方備註","完整揭露原始備註；親友、持分、未登記建物、增建、法拍、協議價購與解約等特殊條件，可能影響價格代表性。"],
-["欄位與限制","樓高為總樓層數；地坪與建坪取自官方Excel及相關工作表。缺資料時標示未提供。本報告提供歷史成交資訊，並非正式不動產估價或不動產說明書。"]
+["欄位與限制","樓高為總樓層數；地坪、建坪與格局取自官方Excel及相關工作表。缺資料時標示未提供。本報告提供歷史成交資訊，並非正式不動產估價或不動產說明書。"]
 ] as const;
 const base={padding:"9px",border:"1px solid #cbd5e1",borderRadius:6,width:"100%",boxSizing:"border-box" as const};
 const label=(name:string,control:React.ReactNode)=><label style={{fontSize:13,fontWeight:600}}>{name}<div style={{marginTop:5}}>{control}</div></label>;
@@ -207,7 +207,7 @@ export default function RealPriceReportBuilder(){
         {r.isLandOnly
           ? <div className="muted">地坪：{r.landPing==null?"未提供":r.landPing+"坪"}</div>
           : <><div className="muted">樓高：{r.floorCount||"未提供"}　屋齡：{r.buildingAge==null?"未提供":r.buildingAge+"年"}</div>
-            <div className="muted">地坪：{r.landPing==null?"未提供":r.landPing+"坪"}　建坪：{r.buildingPing==null?"未提供":r.buildingPing+"坪"}</div></>}
+            <div className="muted">地坪：{r.landPing==null?"未提供":r.landPing+"坪"}　建坪：{r.buildingPing==null?"未提供":r.buildingPing+"坪"}</div><div className="muted">格局：{r.layout||"未提供"}</div></>}
       </td>
       <td>{r.price}萬元{r.isLandOnly?<div className="muted">{r.unitPriceWanPing==null?"單價：未提供":(r.unitPriceSource==="calculated"?"試算單價：":"單價：")+r.unitPriceWanPing+"萬元/坪"}</div>:null}</td>
       <td>{r.note||""}</td>
