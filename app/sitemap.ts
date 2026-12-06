@@ -42,6 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: origin },
     { url: `${origin}/properties` },
     { url: `${origin}/knowledge` },
+    { url: `${origin}/real-price` },
     { url: `${origin}/areas` },
     ...areaPages.map((area) => ({ url: `${origin}/areas/${area.slug}` })),
     { url: `${origin}/calculator` },
