@@ -1,7 +1,12 @@
 name: MOI staging current Changhua update
 on:
-  # Retained for manual QA only; the dated release schedule runs on Production.
+  push:
+    branches: [main]
+    paths: [.github/workflows/moi-current-changhua-update.yml]
   workflow_dispatch:
+  schedule:
+    # Daily at 09:20 Asia/Taipei, including delayed releases after 1/11/21.
+    - cron: '20 1 * * *'
 permissions:
   contents: read
 concurrency:
