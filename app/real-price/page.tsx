@@ -24,4 +24,10 @@ export const metadata: Metadata = {
 export default function RealPricePage() { return <><p style={{maxWidth:1100,margin:"20px auto 0",padding:"10px 16px",color:"#7c2d12",background:"#fff7ed",border:"1px solid #fdba74",borderRadius:8}}>彰化縣實價登錄試行查詢：目前僅提供已匯入的成交資料，歷史資料仍持續補齊。查無紀錄不代表沒有交易。</p><aside aria-label="實價登錄比較教學" style={{maxWidth:1100,margin:"12px auto 0",padding:"12px 16px"}}>
   <p><strong>同一條路，為什麼每坪可以差好幾萬？</strong> 先比同類型、屋齡和成交時間相近的案例，再看車位是否拆價、是否有增建，以及交易備註。找不到足夠相近的成交案例，就先保留判斷。</p>
   <a href="/knowledge/real-price-registration-comparison-guide" style={{color:"#1d4ed8",textDecoration:"underline"}}>看完整實價登錄比較教學</a>
-</aside><RealPriceSearch /></>; }
+</aside><RealPriceSearch />
+<section aria-labelledby="real-price-find-property" className="mx-auto mb-10 w-[calc(100%-2rem)] max-w-[1068px] rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+  <h2 id="real-price-find-property" className="text-lg font-semibold text-slate-900">查完行情，想看看目前有哪些在售物件？</h2>
+  <p className="mt-2 text-sm leading-relaxed text-slate-700">用找房小助手整理地區、預算和需求，再看目前公開在售的物件。</p>
+  <a href="/guide?intent=buy#real-price" className="mt-4 inline-flex min-h-11 max-w-full items-center rounded-lg bg-slate-800 px-4 py-2 font-semibold text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-800">阿勇阿美陪你找物件 <span aria-hidden="true" className="ml-1">→</span></a>
+</section>
+</>; }
