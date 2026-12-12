@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Keep metadata in the initial HTML for social previews, including cached responses.
+  htmlLimitedBots: /.*/,
   poweredByHeader: false,
   eslint: {
     ignoreDuringBuilds: true
