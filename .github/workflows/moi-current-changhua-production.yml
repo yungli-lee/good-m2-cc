@@ -3,6 +3,7 @@ on:
   schedule:
     # Taipei 13:20 and 18:20 on official publication dates. Second run is a safe retry.
     - cron: '20 5,10 1,11,21 * *'
+  # The setup branch is read-only even after editing this workflow.
   push:
     branches: [ops/changhua-production-release]
     paths:
