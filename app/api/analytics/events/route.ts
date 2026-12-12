@@ -8,6 +8,14 @@ export const runtime = "edge";
 const MAX_PAYLOAD_BYTES = 8 * 1024;
 const RATE_LIMIT_PER_MINUTE = 60;
 
+function referrerOrigin(value: string | null | undefined) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : null;
+  } catch { return null; }
+}
+
 function response(body: Record<string, unknown>, status: number) {
   return NextResponse.json(body, { status, headers: { "cache-control": "no-store" } });
 }
@@ -39,7 +47,7 @@ export async function POST(request: Request) {
       event_id: event.event_id, event_name: event.event_name, event_version: event.event_version,
       occurred_at: event.occurred_at, received_at: new Date().toISOString(), visitor_id: event.visitor_id,
       session_id: event.session_id, property_id: event.property_id || null, page_path: event.page_path,
-      referrer: event.referrer || null, utm_source: event.utm_source || null, utm_medium: event.utm_medium || null,
+      referrer: event.event_name === "real_price_search" ? referrerOrigin(event.referrer) : event.referrer || null, utm_source: event.utm_source || null, utm_medium: event.utm_medium || null,
       utm_campaign: event.utm_campaign || null, utm_content: event.utm_content || null, utm_term: event.utm_term || null,
       device_type: event.device_class, device_class: isBot ? "bot" : event.device_class,
       source_system: "web_client", environment: getAnalyticsEnvironment(), is_bot: isBot, is_internal: false,

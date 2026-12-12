@@ -1,7 +1,14 @@
 import { z } from "zod";
 
 const safeString = (max: number) => z.string().trim().max(max).nullable().optional();
+const realPriceDataset = z.enum(["sale", "presale"]);
+const realPriceSearchProperties = z.discriminatedUnion("phase", [
+  z.object({ phase: z.literal("submitted"), dataset: realPriceDataset }).strict(),
+  z.object({ phase: z.literal("finished"), dataset: realPriceDataset, outcome: z.enum(["results", "empty", "unavailable", "error"]) }).strict()
+]);
+
 const propertySchemas = {
+  real_price_search: realPriceSearchProperties,
   page_view: z.object({}).strict(),
   view_property: z.object({ property_title: z.string().max(200), property_category: safeString(80), city: safeString(80), district: safeString(80), price: z.number().nonnegative().nullable(), listing_status: safeString(40) }).strict(),
   view_property_media: z.object({ media_type: z.enum(["image", "video"]), media_index: z.number().int().nonnegative(), action: z.enum(["open", "view", "play"]) }).strict(),
@@ -32,6 +39,9 @@ export const analyticsEventRequestSchema = z.object({
   utm_source: safeString(120), utm_medium: safeString(120), utm_campaign: safeString(160), utm_content: safeString(160), utm_term: safeString(160),
   device_class: z.enum(["desktop", "mobile", "tablet", "unknown"]), property_id: z.string().uuid().nullable().optional(), event_properties: z.record(z.string(), z.unknown())
 }).strict().superRefine((value, context) => {
+  if (value.event_name === "real_price_search" && (value.page_path !== "/real-price" || value.property_id || value.utm_term)) {
+    context.addIssue({ code: "custom", path: ["page_path"], message: "invalid_real_price_context" });
+  }
   if (containsSensitiveKey(value.event_properties)) context.addIssue({ code: "custom", path: ["event_properties"], message: "sensitive_property_key" });
   const schema = propertySchemas[value.event_name as keyof typeof propertySchemas];
   const result = schema?.safeParse(value.event_properties);
