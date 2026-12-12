@@ -1,0 +1,68 @@
+name: MOI Changhua Production current release
+on:
+  schedule:
+    # Taipei 13:20 and 18:20 on official publication dates. Second run is a safe retry.
+    - cron: '20 5,10 1,11,21 * *'
+  push:
+    branches: [ops/changhua-production-release]
+    paths:
+      - .github/workflows/moi-current-changhua-production.yml
+      - scripts/moi_production_release.py
+  workflow_dispatch:
+    inputs:
+      period:
+        description: 'Official release date (YYYY-MM-DD); blank uses Taipei today'
+        type: string
+        required: false
+      apply:
+        description: 'Write only absent Production records after the dry-run'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: moi-changhua-production-current-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 186a28050abec8114ee5d5e4a35a2a0a5f8f1ae7
+          path: official-parser
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify release and import only missing Production records
+        env:
+          MOI_PRODUCTION_KEY: ${{ secrets.MOI_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY || secrets.PRODUCTION_SUPABASE_SERVICE_ROLE_KEY }}
+          MOI_REQUEST_PERIOD: ${{ inputs.period }}
+          MOI_MANUAL_APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$GITHUB_WORKSPACE/official-parser/scripts"
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            period="$(TZ=Asia/Taipei date +%F)"
+            period="$(python -c 'import datetime as d,sys; x=d.date.fromisoformat(sys.argv[1]); x=x if x.day>1 else x-d.timedelta(days=1); print(x.replace(day=max(i for i in (1,11,21) if i<=x.day)))' "$period")"
+            args+=(--period "$period")
+          elif [[ -n "${MOI_REQUEST_PERIOD:-}" ]]; then
+            args+=(--period "$MOI_REQUEST_PERIOD")
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == schedule || ( "$GITHUB_EVENT_NAME" == workflow_dispatch && "${MOI_MANUAL_APPLY:-}" == true ) ]]; then
+            args+=(--write)
+          fi
+          python scripts/moi_production_release.py "${args[@]}"
+      - name: Preserve official source and verification outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: moi-production-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: moi-release-artifact/
+          retention-days: 90
