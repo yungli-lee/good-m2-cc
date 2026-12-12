@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef, useState, type FormEvent, type CSSProperties, type ReactNode} from "react";
 
+import { trackEvent } from "@/lib/analytics/client";
 import { parseSearchDate } from "@/lib/real-price/date-range";
 import { hasExplicitLane } from "@/lib/real-price/road-search";
 import type { HistoryEntry } from "@/lib/real-price/history";
@@ -96,7 +97,10 @@ export function RealPriceSearch(){
  },[county]);
  const searchRequest=useRef<AbortController|null>(null);
  useEffect(()=>()=>searchRequest.current?.abort(),[]);
- async function load(query:string,nextPage:number){
+ async function load(query:string,nextPage:number,analyticsDataset?:"sale"|"presale"){
+  const finish=(outcome:"results"|"empty"|"unavailable"|"error")=>{
+    if(analyticsDataset)void trackEvent("real_price_search",{properties:{phase:"finished",dataset:analyticsDataset,outcome}});
+  };
   searchRequest.current?.abort();
   const controller=new AbortController();searchRequest.current=controller;
   const timeout=setTimeout(()=>controller.abort(),20000);
@@ -105,12 +109,12 @@ export function RealPriceSearch(){
   try{
     const response=await fetch("/api/public/real-price?"+p.toString(),{cache:"no-store",signal:controller.signal});
     const payload=await response.json() as {data?:Result[];total?:number;message?:string;error?:string;preview_sample?:boolean};
-    if(response.status===503 && payload.error==="not_ready"){setRows([]);setTotal(0);setStatus("unavailable");return;}
-    if(!response.ok)throw new Error(payload.message||"查詢暫時無法使用");
     if(searchRequest.current!==controller)return;
+    if(response.status===503 && payload.error==="not_ready"){setRows([]);setTotal(0);setStatus("unavailable");finish("unavailable");return;}
+    if(!response.ok)throw new Error(payload.message||"查詢暫時無法使用");
     const list=Array.isArray(payload.data)?payload.data:[];
-    setRows(list);setExpandedId(null);setTotal(payload.total??0);setPreviewSample(payload.preview_sample===true);setStatus(list.length?"ok":"empty");
-  }catch(e){if(searchRequest.current!==controller)return;setRows([]);setTotal(0);setMessage(controller.signal.aborted?"查詢超過20秒，服務目前回應緩慢，請稍後再試。這不代表沒有符合的交易。":e instanceof Error?e.message:"查詢服務暫時無法使用");setStatus("error");}
+    setRows(list);setExpandedId(null);setTotal(payload.total??0);setPreviewSample(payload.preview_sample===true);setStatus(list.length?"ok":"empty");finish(list.length?"results":"empty");
+  }catch(e){if(searchRequest.current!==controller)return;setRows([]);setTotal(0);setMessage(controller.signal.aborted?"查詢超過20秒，服務目前回應緩慢，請稍後再試。這不代表沒有符合的交易。":e instanceof Error?e.message:"查詢服務暫時無法使用");setStatus("error");finish("error");}
   finally{clearTimeout(timeout);}
  }
  function submit(e:FormEvent<HTMLFormElement>){
@@ -131,7 +135,10 @@ export function RealPriceSearch(){
    if(areaMin)p.set("min_area_sqm",String(Number(areaMin)*3.305785));
    if(areaMax)p.set("max_area_sqm",String(Number(areaMax)*3.305785));
    if(ageMax&&dataset!=="presale")p.set("max_age",ageMax);
-   const str=p.toString();setQueryString(str);setPage(1);setPageInput("1");void load(str,1);
+   const str=p.toString();setQueryString(str);setPage(1);setPageInput("1");
+   const analyticsDataset=dataset==="sale"||dataset==="presale"?dataset:undefined;
+   if(analyticsDataset)void trackEvent("real_price_search",{properties:{phase:"submitted",dataset:analyticsDataset}});
+   void load(str,1,analyticsDataset);
  }
  function changePage(next:number){if(!Number.isSafeInteger(next)||next<1||next>totalPages)return;setPage(next);setPageInput(String(next));void load(queryString,next);}
  const details=(r:Result)=><div style={{padding:14,background:"#f1f5f9",borderRadius:8,overflowWrap:"anywhere"}}>

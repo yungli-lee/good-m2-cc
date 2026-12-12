@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getRealPriceAnalytics } from "@/lib/analytics-dashboard/real-price";
+import { RealPricePerformance } from "@/components/admin/analytics/real-price-performance";
 import { requireRole } from "@/lib/auth";
 import { parseAnalyticsRange } from "@/lib/analytics-dashboard/date-range";
 import { getDashboardEnvironment } from "@/lib/analytics-dashboard/environment";
@@ -25,12 +27,13 @@ export default async function AnalyticsDashboardPage({ searchParams }: { searchP
   const range = parseAnalyticsRange((await searchParams).range);
 
   const environment = getDashboardEnvironment();
-  const [summaryResult, trendResult, sourcesResult, propertiesResult, inquiriesResult] = await Promise.allSettled([
+  const [summaryResult, trendResult, sourcesResult, propertiesResult, inquiriesResult, realPriceResult] = await Promise.allSettled([
     getAnalyticsSummary(range, environment),
     getAnalyticsTrend(range, environment),
     getAnalyticsSources(range, environment),
     getAnalyticsProperties(range, environment),
-    getAnalyticsRecentInquiries(range, environment)
+    getAnalyticsRecentInquiries(range, environment),
+    getRealPriceAnalytics(range, environment)
   ]);
   if (summaryResult.status === "fulfilled") {
     const summary = summaryResult.value;
@@ -62,6 +65,7 @@ export default async function AnalyticsDashboardPage({ searchParams }: { searchP
           {hasNoEvents ? <div className="notice analytics-empty"><strong>這個期間還沒有分析資料。</strong><br />事件開始累積後，摘要會自動顯示；畫面不會使用假資料。</div> : null}
 
           <SummaryOverview summary={summary} />
+          <RealPricePerformance data={realPriceResult.status === "fulfilled" ? realPriceResult.value : undefined} />
           <PropertyInsights insights={insightData ? { range, timezone: "Asia/Taipei", environment, rows: insightData.rows, thresholds: insightData.thresholds, meta: { generatedAt: new Date().toISOString(), insufficientCohort: insightData.insufficientCohort } } : undefined} error={propertiesResult.status === "rejected"} />
           <RecentInquiryAttribution inquiries={inquiriesResult.status === "fulfilled" ? inquiriesResult.value : undefined} error={inquiriesResult.status === "rejected"} />
           <TrendChart trend={trendResult.status === "fulfilled" ? trendResult.value : undefined} error={trendResult.status === "rejected"} />
