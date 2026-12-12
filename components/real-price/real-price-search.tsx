@@ -28,7 +28,7 @@ const noteLabel=(r:Result)=>r.official_note?.trim()?"交易備註":"";
 const categoryLabel=(v:string)=>({house_land:"房地",land:"土地",building:"建物",parking:"車位"} as Record<string,string>)[v]||v;
 // A zero parking price still represents a parking space when an official detail exists.
 const parkingBadge=(r:Result)=>(r.target_category==="parking"||r.details?.some(d=>d.detail_type==="parking"))?<span role="img" aria-label="含車位" title="含車位（依交易標的或官方車位明細確認）" style={{marginLeft:5}}>🚗</span>:null;
-export function RealPriceSearch(){
+export function RealPriceSearch({children}:{children?:ReactNode}={}){
  const [county,setCounty]=useState("彰化縣"),[district,setDistrict]=useState("");
  const [expandedId,setExpandedId]=useState<number|null>(null);
  const [districtOptions,setDistrictOptions]=useState<string[]>([]);
@@ -286,5 +286,6 @@ export function RealPriceSearch(){
     </form>
    </nav></>}
   </section>
+  {children}
  </main>;
 }
