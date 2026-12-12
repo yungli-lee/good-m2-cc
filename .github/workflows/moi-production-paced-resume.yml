@@ -1,9 +1,7 @@
 name: MOI Production verified 5000 continuation (2h cooldown)
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [.github/workflows/moi-production-paced-resume.yml]
+  # Updating this file must not dispatch production writes.
   schedule:
     # Bounded continuation every 4 hours; script enforces 2h cooldown and fail-closed checks.
     - cron: '0 */4 * * *'
@@ -55,8 +53,14 @@ jobs:
           set -euo pipefail
           test -n "$MOI_STAGING_SUPABASE_SERVICE_ROLE_KEY"
           test -n "$MOI_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY"
-      - name: Append at most 5000 transactions with Production health checks
-        run: python scripts/moi_production_paced_resume.py
+      - name: Checkout the reviewed bounded historical runner
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: reviewed-runner
+          persist-credentials: false
+      - name: Append at most 5000 historical transactions with Production health checks
+        run: PYTHONPATH="$GITHUB_WORKSPACE/scripts" python reviewed-runner/scripts/moi_production_historical_bounded.py
       - name: Write Chinese verified import report
         if: always()
         run: python scripts/moi_production_report.py
