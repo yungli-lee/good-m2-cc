@@ -151,7 +151,10 @@ export default function RealPriceReportBuilder(){
 
  }
  async function onFile(file:File|undefined){
-   if(!file)return;setLoading(true);setItems([]);setFileName("");setTotal(0);setError("");setInvalidIndexes([]);setOfficialType("");setOfficialPeriod("");setExportedAt("");setSourceHeading("");
+   if(!file)return;
+   const extensionStart=file.name.lastIndexOf(".");
+   setSubject(extensionStart>0 ? file.name.slice(0,extensionStart) : file.name);
+   setLoading(true);setItems([]);setFileName("");setTotal(0);setError("");setInvalidIndexes([]);setOfficialType("");setOfficialPeriod("");setExportedAt("");setSourceHeading("");
    try{const r=await importOfficialXls(file);setItems(r.rows);setFileName(r.filename);setTotal(r.totalInSource);setInvalidIndexes(r.skippedIndexes);
      setOfficialType(r.officialType||"");setOfficialPeriod(r.officialPeriod||"");setExportedAt(r.exportedAt||"");setSourceHeading(r.sourceHeading);
    }catch(e){setError(e instanceof Error?e.message:"Excel無法解析");}
