@@ -14,6 +14,32 @@ type Props = {
   searchParams: Promise<{ error?: string; saved?: string; status?: string; remove?: string; deleted?: string }>;
 };
 
+async function deleteCampaign(form: FormData) {
+  "use server";
+  const actor = await requireRole(["admin", "owner"]);
+  const path = "/admin/home-campaigns";
+  const status = form.get("status");
+  const back = path + "?status=" + (status === "published" || status === "archived" || status === "draft" ? status : "all");
+  const id = form.get("campaignId");
+  const version = form.get("version");
+  if (typeof id !== "string" || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id) ||
+      typeof version !== "string" || !Number.isFinite(Date.parse(version))) {
+    redirect(back + "&error=delete_failed");
+  }
+  const db = await createSupabaseServerClient();
+  const { data, error: failure } = await db.from("home_campaigns").delete()
+    .eq("id", id).eq("updated_at", version).select("*").single();
+  if (failure || !data) redirect(back + "&error=delete_failed");
+  await recordAuditLog({
+    action: "content_delete", resourceType: "home_campaign", resourceId: id,
+    beforeData: data, afterData: null, userId: actor.user.id,
+    userEmail: actor.user.email || actor.profile.email || null, actorRole: actor.profile.role
+  });
+  revalidatePath("/");
+  revalidatePath(path);
+  redirect(back + "&deleted=1");
+}
+
 export default async function AdminHomeCampaignsPage({ searchParams }: Props) {
   const params = await searchParams;
   const current = await requireRole(["editor", "admin", "owner"]);
@@ -26,26 +52,6 @@ export default async function AdminHomeCampaignsPage({ searchParams }: Props) {
   const back = path + "?status=" + selected;
   const canDelete = ["admin", "owner"].includes(current.profile.role);
   const target = canDelete ? visible.find(item => item.id === params.remove) : undefined;
-  const id = target?.id;
-  const version = target?.updated_at;
-
-  async function deleteCampaign() {
-    "use server";
-    const actor = await requireRole(["admin", "owner"]);
-    if (!id || !version) redirect(back + "&error=delete_failed");
-    const db = await createSupabaseServerClient();
-    const { data, error: failure } = await db.from("home_campaigns").delete()
-      .eq("id", id).eq("updated_at", version).select("*").single();
-    if (failure || !data) redirect(back + "&error=delete_failed");
-    await recordAuditLog({
-      action: "content_delete", resourceType: "home_campaign", resourceId: id,
-      beforeData: data, afterData: null, userId: actor.user.id,
-      userEmail: actor.user.email || actor.profile.email || null, actorRole: actor.profile.role
-    });
-    revalidatePath("/");
-    revalidatePath(path);
-    redirect(back + "&deleted=1");
-  }
 
   return (
     <main className="section">
@@ -73,6 +79,9 @@ export default async function AdminHomeCampaignsPage({ searchParams }: Props) {
         </nav>
         {target && (
           <form id="confirm-delete" style={{scrollMarginTop:100}} className="notice" action={deleteCampaign}>
+            <input type="hidden" name="campaignId" value={target.id} />
+            <input type="hidden" name="version" value={target.updated_at} />
+            <input type="hidden" name="status" value={selected} />
             <p>確定永久刪除「{target.title}」（{cmsStatusLabels[target.status]}）嗎？刪除後無法復原，媒體庫圖片會保留。</p>
             <Link className="button ghost" href={back}>取消</Link>{" "}
             <button className="button" style={{background:"#a32020",color:"white"}} type="submit">確認永久刪除</button>
@@ -106,7 +115,7 @@ export default async function AdminHomeCampaignsPage({ searchParams }: Props) {
                   <td>{formatTaipeiDateTime(campaign.ends_at)}</td>
                   <td>{formatTaipeiDateTime(campaign.updated_at)}</td>
                   <td style={{whiteSpace:"nowrap"}}><Link className="button ghost" href={`/admin/home-campaigns/${campaign.id}/edit`}>編輯</Link>
-                    {canDelete && <>{" "}<Link className="button ghost" style={{color:"#a32020"}} href={back + "&remove=" + campaign.id + "#confirm-delete"} aria-label={"刪除「" + campaign.title + "」"}>刪除</Link></>}
+                    {canDelete && <>{" "}<Link prefetch={false} className="button ghost" style={{color:"#a32020"}} href={back + "&remove=" + campaign.id + "#confirm-delete"} aria-label={"刪除「" + campaign.title + "」"}>刪除</Link></>}
                   </td>
                 </tr>
               ))}
