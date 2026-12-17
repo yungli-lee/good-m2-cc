@@ -5,6 +5,7 @@
  * are executed, and untrusted cells are rendered as plain React text.
  */
 export type ImportedOfficialRow = {
+  zones:string[]; community:string; parking:string[];
   sourceId:string; date:string; area:string; kind:string; price:string|null;
   landPing:number|null; buildingPing:number|null; floorCount:string|null;
   isLandOnly:boolean; unitPriceWanPing:number|null; unitPriceSource:"official"|"calculated"|null;
@@ -230,6 +231,8 @@ export async function importOfficialXls(file:File):Promise<OfficialImport>{
     "Excel表頭與內政部官方匯出格式不符");
   const lands=sheets.find(s=>s.name==="土地");
   const buildings=sheets.find(s=>s.name==="建物");
+  const parkingSheet=sheets.find(s=>s.name==="車位");
+  const parkingRows=parkingSheet?table(parkingSheet,0):[];
   const landRows=lands?table(lands,0):[];
   const buildingRows=buildings?table(buildings,0):[];
   // Preserve all source rows in order so the report can apply its selected count.
@@ -244,6 +247,13 @@ export async function importOfficialXls(file:File):Promise<OfficialImport>{
     const address=r["地段位置或門牌"]||"";
     if(!index || !date || price===null || price<=0 || !address){skipped++;skippedIndexes.push(i+1);continue;}
     const subset=landRows.filter(a=>a["序號"]?.startsWith(index+"-"));
+    const zones=Array.from(new Set(subset.map(x=>(x["使用分區或編定"]||x["使用分區或編訂"]||"").replace(/<br\s*\/?>|\r?\n/gi,"／").replace(/非都市編[定訂][:：]\s*/g,"").trim()).filter(Boolean)));
+    const parking=parkingRows.filter(x=>x["序號"]?.startsWith(index+"-")).map(x=>{
+      const raw=x["車位價格"]||"";
+      const amount=num(raw.replace(/萬元?$|元$/,""));
+      const price=amount!==null&&amount>0?(raw.includes("萬")?amount:amount/10000)+"萬元":"";
+      return [x["車位類別"],x["所在樓層"],x["車位面積"],price].filter(Boolean).join("　");
+    }).filter(Boolean);
     const bset=buildingRows.filter(a=>a["序號"]?.startsWith(index+"-"));
     const landValues=subset.map(x=>ping(x["土地移轉面積"]||"")).filter((n):n is number=>n!==null);
     const buildingValues=bset.map(x=>ping(x["建物移轉面積"]||"")).filter((n):n is number=>n!==null);
@@ -269,8 +279,9 @@ export async function importOfficialXls(file:File):Promise<OfficialImport>{
     const unitPriceSource=isLandOnly ? (validOfficialUnit!==null?"official":derivedUnit!==null?"calculated":null) : null;
     rows.push({
       id:i+1,sourceId:"official-upload:"+digest+":"+index,
+      zones,parking,community:r["社區簡稱"]||"",
       date,area:address,kind,price:String(price),
-      landPing:land,buildingPing:isLandOnly?null:build,floorCount:isLandOnly?null:floor||null,buildingAge:isLandOnly?null:age,
+      landPing:land,buildingPing:isLandOnly?null:build,floorCount:isLandOnly?null:floorField||floor||null,buildingAge:isLandOnly?null:age,
       layout:isLandOnly?null:layout,
       isLandOnly,unitPriceWanPing,unitPriceSource,
       ping:build??land,note,cancellation:"",special:suspicious.test(note),
