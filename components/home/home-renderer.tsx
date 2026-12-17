@@ -1,3 +1,4 @@
+import { HomeTicker } from "@/components/home/home-ticker";
 import { createElement, Fragment } from "react";
 import { HomeCampaignCarousel } from "@/components/home/home-campaign-carousel";
 import { HomeFooter } from "@/components/home/home-footer";
@@ -79,6 +80,7 @@ export function HomeRenderer({ campaigns, pages, company, navigation, featuredPr
   return (
     <>
       <HomeHeader company={company} navigation={navigation} />
+      <HomeTicker news={knowledge.map(({ title, slug }) => ({ title, slug }))} featured={featuredProperties.map(({ title, slug }) => ({ title, slug }))} latest={latestProperties.map(({ title, slug }) => ({ title, slug }))} />
       <main>{sortHomeSections(sections).map((section) => <Fragment key={section.stableKey}>{section.node}</Fragment>)}</main>
       <HomeFooter company={company} navigation={navigation} />
       <HomeLegacyEnhancements />
