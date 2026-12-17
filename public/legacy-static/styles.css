@@ -1688,3 +1688,35 @@ h3 {
     text-align: center;
   }
 }
+
+/* Keep the lettering and portrait inside the branded Facebook banner visible. */
+.home-campaign-slide:has(img[src$="/campaigns/ayong-brand-2033.jpg"]) {
+  background: #112846;
+  padding-bottom: 54px;
+}
+.home-campaign-slide .hero-media img[src$="/campaigns/ayong-brand-2033.jpg"] {
+  object-fit: contain;
+  object-position: center top;
+  background: #112846;
+}
+.home-campaign-slide:has(img[src$="/campaigns/ayong-brand-2033.jpg"]) .hero-copy h1 {
+  font-size: clamp(26px, 3vw, 46px);
+  text-shadow: 0 2px 6px #112846;
+  color: white;
+}
+.home-campaign-slide:has(img[src$="/campaigns/ayong-brand-2033.jpg"]) .hero-copy {
+  width: fit-content;
+  padding: 14px 20px;
+  border-radius: 18px;
+  background: rgba(10,32,56,.82);
+}
+@media (max-width: 980px) {
+  .home-campaign-slide:has(img[src$="/campaigns/ayong-brand-2033.jpg"]) .hero-copy {
+    justify-self: center;
+    text-align: center;
+    background: transparent;
+  }
+  .home-campaign-slide:has(img[src$="/campaigns/ayong-brand-2033.jpg"]) .hero-actions {
+    justify-content: center;
+  }
+}
