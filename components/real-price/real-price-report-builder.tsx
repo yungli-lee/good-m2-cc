@@ -26,7 +26,7 @@ export default function RealPriceReportBuilder(){
  const requestedCount=limitPreset==="custom"?(validCustom?customCount:0):Number(limitPreset);
  const limit=allSelected?total:Math.min(total,requestedCount);
  const [error,setError]=useState(""),[loading,setLoading]=useState(false);
- const [subject,setSubject]=useState(""),[area,setArea]=useState(""),[description,setDescription]=useState("");
+ const [subject,setSubject]=useState(""),[area,setArea]=useState("本件為中心半徑2.5公里"),[description,setDescription]=useState("");
  const [officialType,setOfficialType]=useState(""),[officialPeriod,setOfficialPeriod]=useState(""),[exportedAt,setExportedAt]=useState(""),[sourceHeading,setSourceHeading]=useState("");
  const [reportNo,setReportNo]=useState(""),[analyst,setAnalyst]=useState(""),[date,setDate]=useState("");
  useEffect(()=>{
