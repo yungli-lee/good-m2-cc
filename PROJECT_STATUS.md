@@ -167,3 +167,5 @@ Legacy Static Cleanup 完成代表：
 1. 先補 Sprint A 必須項：表單安全端到端、rate limit、首頁精選物件、audit/blocklist/inquiries 最小管理能力。
 2. 再做 production security hardening：CSP、HSTS、Turnstile production、備份與 rollback SOP。
 3. 最後才排 Sprint B/C：試算工具、TikTok、Dashboard、Analytics。
+
+- 學區管理 P1：已實作待驗證，詳見 [學區管理](docs/features/school-district-management.md)。尚未更新正式環境。

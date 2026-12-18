@@ -23,6 +23,7 @@
 | `/admin/login` | Existing | Supabase Auth 登入 | `app/admin/login/page.tsx` |
 | `/admin/debug/env` | Existing | Preview/development env debug | `app/admin/debug/env/page.tsx` |
 | `/admin/properties` | Existing | 物件列表 | `app/admin/properties/page.tsx` |
+| `/admin/school-districts` | P1待發布 | 學區規則查詢、維護、匯入與歷程 | [學區管理](features/school-district-management.md) |
 | `/admin/properties/new` | Existing | 新增物件 | `app/admin/properties/new/page.tsx` |
 | `/admin/properties/[id]` | Existing | 導向編輯頁 | `app/admin/properties/[id]/page.tsx` |
 | `/admin/properties/[id]/edit` | Existing | 編輯物件、圖片、封面、物件時間軸 | `app/admin/properties/[id]/edit/page.tsx` |
