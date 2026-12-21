@@ -1,12 +1,11 @@
 "use client";
 import { useState } from "react";
-import { importDistrictRules } from "../actions";
 type Preview = {source_key:string; level:string; town:string|null; village:string|null; school_names:string[]; source_clause:string};
 export default function ImportForm(){
  const [rows,setRows]=useState<Preview[]>([]);
  const [error,setError]=useState("");
  const [confirmed,setConfirmed]=useState(false);
- return <form action={importDistrictRules} className="card card-body"><label className="field">學區 JSON 檔（最多 950 KB）<input type="file" name="file" accept=".json,application/json" required onChange={async e=>{
+ return <form action="/api/admin/school-districts" method="post" encType="multipart/form-data" className="card card-body"><input type="hidden" name="operation" value="import"/><label className="field">學區 JSON 檔（最多 950 KB）<input type="file" name="file" accept=".json,application/json" required onChange={async e=>{
  setRows([]);setConfirmed(false);setError("");
  const f=e.target.files?.[0];if(!f)return;
  try{

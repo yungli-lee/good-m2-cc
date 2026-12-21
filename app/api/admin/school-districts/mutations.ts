@@ -1,9 +1,5 @@
-"use server";
-import { requireRole } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { districtTowns } from "@/lib/school-districts";
-import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 const schema = z.object({
@@ -23,7 +19,6 @@ const schema = z.object({
  if(v.review_status==="confirmed" && (!v.town || v.neighbor_mode==="complex" || ["mixed","free"].includes(v.rule_kind))) ctx.addIssue({code:"custom",message:"複雜、自由學區須先拆分、確認地理條件"});
 });
 export async function saveDistrictRule(form: FormData) {
- await requireRole(["admin","owner"]);
  const get = (k:string)=>String(form.get(k)??"");
  const id=get("id");
  const where = id && z.string().uuid().safeParse(id).success ? "/admin/school-districts/"+id : "/admin/school-districts/new";
@@ -35,18 +30,17 @@ export async function saveDistrictRule(form: FormData) {
   school_names:[...new Set(get("school_names").split(/[、,，\n]+/).map(s=>s.trim()).filter(Boolean))],
   review_status:get("review_status"),active:get("active")==="true"
  });
- if(!parsed.success) redirect(where+"?error=invalid");
+ if(!parsed.success) return where+"?error=invalid";
  const supabase=await createSupabaseServerClient();
  if(id){
-  if(!z.string().uuid().safeParse(id).success || !get("updated_at")) redirect(where+"?error=invalid");
+  if(!z.string().uuid().safeParse(id).success || !get("updated_at")) return where+"?error=invalid";
   const {data,error}=await supabase.from("school_district_rules").update(parsed.data).eq("id",id).eq("updated_at",get("updated_at")).select("id").maybeSingle();
-  if(error||!data) redirect(where+"?error=conflict");
+  if(error||!data) return where+"?error=conflict";
  } else {
   const {error}=await supabase.from("school_district_rules").insert(parsed.data);
-  if(error) redirect(where+"?error=save");
+  if(error) return where+"?error=save";
  }
- revalidatePath("/admin/school-districts");
- redirect("/admin/school-districts?saved=1");
+ return "/admin/school-districts?saved=1";
 }
 
 const importedSchema = z.object({
@@ -64,17 +58,15 @@ const importedSchema = z.object({
  if (["include","exclude"].includes(r.neighbor_mode)&&!r.neighbor_numbers.length)ctx.addIssue({code:"custom",message:"缺少鄰別"});
 });
 export async function importDistrictRules(form:FormData){
- await requireRole(["admin","owner"]);
  const file=form.get("file");
- if(!(file instanceof File)||file.size>950_000||!file.size||form.get("confirmed")!=="yes")redirect("/admin/school-districts/import?error=invalid");
+ if(!(file instanceof File)||file.size>950_000||!file.size||form.get("confirmed")!=="yes")return "/admin/school-districts/import?error=invalid";
  let raw:unknown;
- try {raw=JSON.parse(await file.text());}catch{redirect("/admin/school-districts/import?error=invalid");}
+ try {raw=JSON.parse(await file.text());}catch{return "/admin/school-districts/import?error=invalid";}
  const parsed=z.array(importedSchema).min(1).max(2000).safeParse(raw);
- if(!parsed.success||new Set(parsed.data.map(r=>r.source_key)).size!==parsed.data.length)redirect("/admin/school-districts/import?error=invalid");
+ if(!parsed.success||new Set(parsed.data.map(r=>r.source_key)).size!==parsed.data.length)return "/admin/school-districts/import?error=invalid";
  const db=await createSupabaseServerClient();
  // A single insert transaction; duplicate source keys never overwrite manual edits.
  const {error}=await db.from("school_district_rules").upsert(parsed.data.map(r=>({...r,review_status:"pending",active:true})),{onConflict:"source_key",ignoreDuplicates:true});
- if(error)redirect("/admin/school-districts/import?error=save");
- revalidatePath("/admin/school-districts");
- redirect("/admin/school-districts?saved=1");
+ if(error)return "/admin/school-districts/import?error=save";
+ return "/admin/school-districts?saved=1";
 }

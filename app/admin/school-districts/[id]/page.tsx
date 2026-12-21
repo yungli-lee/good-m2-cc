@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { districtTowns, levelLabels, kindLabels, neighborLabels, type Rule } from "@/lib/school-districts";
-import { saveDistrictRule } from "../actions";
 export const runtime="edge";
 export default async function Page({params,searchParams}:{params:Promise<{id:string}>,searchParams:Promise<{error?:string}>}){
  const {id}=await params;
@@ -23,7 +22,8 @@ export default async function Page({params,searchParams}:{params:Promise<{id:str
  const history=!isNew&&canEdit?await db.from("school_district_rule_history").select("id,changed_at,changed_by,operation,before_data,after_data").eq("rule_id",id).order("changed_at",{ascending:false}).limit(30):null;
  return <main className="section"><div className="container"><div className="admin-page-header"><h1>{isNew?"新增":canEdit?"編輯":"檢視"}學區規則</h1><Link className="button ghost" href="/admin/school-districts">返回學區管理</Link></div>
  {error&&<div className="notice">{error==="invalid"?"資料格式或確認條件不符。共同學區至少兩校；複雜、混合及自由學區不得直接確認。":"儲存失敗或資料已被其他使用者修改，請重新確認。"}</div>}
- <form action={saveDistrictRule} className="card card-body">
+ <form action="/api/admin/school-districts" method="post" className="card card-body">
+ <input type="hidden" name="operation" value="save"/>
  <input type="hidden" name="id" value={r?.id||""}/><input type="hidden" name="updated_at" value={r?.updated_at||""}/>
  <fieldset disabled={!canEdit} style={{border:0,padding:0,display:"grid",gap:12}}>
  <label className="field">學制<select name="level" defaultValue={r?.level||"elementary"}>{Object.entries(levelLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
