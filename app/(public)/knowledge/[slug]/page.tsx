@@ -4,7 +4,7 @@ import type React from "react";
 import Link from "next/link";
 import { KnowledgeViewTracker } from "@/components/analytics/content-trackers";
 import { DeliveredImage } from "@/components/media/delivered-image";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { getPublicKnowledgeBySlug, listRelatedKnowledgeItems } from "@/lib/content/queries";
 import { getPublicCompanySettings } from "@/lib/company-settings";
 import { formatKnowledgeReadingTime } from "@/lib/content/reading-time";
@@ -21,6 +21,12 @@ type Props = {
 };
 
 const siteOrigin = "https://good.m2.cc";
+
+// Preserve historical URLs while consolidating duplicate content into one canonical article.
+const canonicalArticleSlugRedirects: Record<string, string> = {
+  "self-use-land-value-increment-tax-once-vs-one-house-2": "self-use-land-value-increment-tax-once-vs-one-house"
+};
+
 
 
 type ArticleBlock =
@@ -278,6 +284,8 @@ function renderArticleBlocks(blocks: ArticleBlock[]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
+  const canonicalSlug = canonicalArticleSlugRedirects[slug];
+  if (canonicalSlug) permanentRedirect(`/knowledge/${canonicalSlug}`);
   const [{ data }, company] = await Promise.all([
     getPublicKnowledgeBySlug(slug),
     getPublicCompanySettings()
@@ -307,6 +315,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function KnowledgeDetailPage({ params }: Props) {
   const { slug } = await params;
+  const canonicalSlug = canonicalArticleSlugRedirects[slug];
+  if (canonicalSlug) permanentRedirect(`/knowledge/${canonicalSlug}`);
   const { data, error } = await getPublicKnowledgeBySlug(slug);
   if (error || !data) notFound();
 
@@ -316,6 +326,7 @@ export default async function KnowledgeDetailPage({ params }: Props) {
   const category = item.content_categories?.name || "不動產知識";
   const publishedDate = formatDate(item.published_at);
   const reviewedDate = formatDate(item.last_reviewed_at);
+  const effectiveDate = formatDate(item.effective_from);
   const articleUrl = canonicalFor(item);
   const articleBlocks = parseArticleBody(item.body);
   const imageFit = item.image_fit === "contain" ? "contain" : "cover";
@@ -361,10 +372,11 @@ export default async function KnowledgeDetailPage({ params }: Props) {
               <div className="knowledge-body">
                 {renderArticleBlocks(articleBlocks)}
               </div>
-              {(item.source_name || item.source_url || reviewedDate) ? (
+              {(item.source_name || item.source_url || reviewedDate || effectiveDate) ? (
                 <aside className="knowledge-source">
                   <h2>資料來源與複查</h2>
                   {item.source_name ? <p>來源：{item.source_url ? <a href={item.source_url} target="_blank" rel="noreferrer">{item.source_name}</a> : item.source_name}</p> : null}
+                  {effectiveDate ? <p>資料適用起日：{effectiveDate}</p> : null}
                   {reviewedDate ? <p>最後複查：{reviewedDate}</p> : null}
                   {item.legal_status === "current" ? <p>法規狀態：現行有效</p> : null}
                 </aside>
