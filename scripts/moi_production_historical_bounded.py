@@ -12,6 +12,7 @@ import os
 import pathlib
 import time
 import urllib.parse
+from moi_historical_prefix_verify import verify_prefix
 from moi_stage_to_production_transfer import (
     STAGING,PRODUCTION,api,select,get_all_details
 )
@@ -35,27 +36,6 @@ def health(key):
         raise RuntimeError(f"Production health latency high ({elapsed:.1f}s), stopping.")
     return round(elapsed,3)
 
-def exact_prefix(base,key,cursor):
-    # Basic indexed PK count for all rows through the last committed source ID.
-    # Avoid source identity heuristics that might skip holes.
-    import urllib.request, urllib.error
-    u=base+"/rest/v1/moi_real_price_transactions?select=id&id=lte."+str(cursor)+"&limit=1"
-    headers={"apikey":key,"Prefer":"count=exact","Accept":"application/json"}
-    if key.startswith("eyJ"):headers["Authorization"]="Bearer "+key
-    req=urllib.request.Request(u,headers=headers)
-    for attempt in range(3):
-        try:
-            with urllib.request.urlopen(req,timeout=35) as r:
-                return int(r.headers["Content-Range"].split("/")[-1])
-        except urllib.error.HTTPError as e:
-            if e.code not in (429,500,502,503,504) or attempt==2:
-                raise
-        except (TimeoutError, OSError):
-            if attempt==2:
-                raise
-        time.sleep((attempt+1)*5)
-    raise RuntimeError("Prefix verification unavailable")
-
 def production_historical_cursor(prod):
     params={"select":"id","id":f"lt.{HISTORICAL_END_EXCLUSIVE}","order":"id.desc","limit":1}
     rows=api(PRODUCTION,prod,"/rest/v1/moi_real_price_transactions?"+urllib.parse.urlencode(params))
@@ -77,17 +57,17 @@ def main():
     prod=os.environ.get("MOI_PRODUCTION_SUPABASE_SERVICE_ROLE_KEY","").strip()
     if not stage or not prod:raise RuntimeError("Staging and Production credentials required")
     status={"started_at":datetime.datetime.now(datetime.timezone.utc).isoformat(),"completed":False,
-            "new_transactions":0,"new_details":0,"target_max_new":MAX_NEW,"publication_enabled":False}
+            "new_transactions":0,"new_details":0,"target_max_new":MAX_NEW,"publication_enabled":None,"phase":"preflight"}
     def save():REPORT.write_text(json.dumps(status,ensure_ascii=False,indent=2)+"\n")
     save()
     before=health(prod)
+    status["publication_enabled"]=False; save()
     cursor=production_historical_cursor(prod)
-    stage_prefix=exact_prefix(STAGING,stage,cursor)
-    prod_prefix=exact_prefix(PRODUCTION,prod,cursor)
-    if stage_prefix!=prod_prefix:
-        raise RuntimeError(f"Unsafe prefix gap: staging {stage_prefix}, Production {prod_prefix}")
+    status["phase"]="preflight_prefix"; save()
+    prod_prefix=verify_prefix((STAGING,stage),(PRODUCTION,prod),cursor)
     status.update({"resumed_after_id":cursor,"verified_prefix_count":prod_prefix,"preflight_latency_s":before,"source_exhausted":False})
     save()
+    status["phase"]="transfer"; save()
     for chunk in range(MAX_NEW//LIMIT):
         health(prod)
         rows=historical_next(stage,cursor,"*",LIMIT)
@@ -136,11 +116,17 @@ def main():
         status["source_exhausted"]=True
     status["final_health_latency_s"]=health(prod)
     # Verify the full transferred prefix again after the last committed chunk.
-    final_stage_prefix=exact_prefix(STAGING,stage,cursor)
-    final_prod_prefix=exact_prefix(PRODUCTION,prod,cursor)
-    if final_stage_prefix!=final_prod_prefix or final_prod_prefix!=prod_prefix+status["new_transactions"]:
+    status["phase"]="final_verification"; save()
+    try:
+        final_prod_prefix=verify_prefix((STAGING,stage),(PRODUCTION,prod),cursor)
+    except Exception:
+        status["phase"]="verification_failed"; save()
+        raise
+    if final_prod_prefix!=prod_prefix+status["new_transactions"]:
+        status["phase"]="verification_failed"; save()
         raise RuntimeError("Final source/Production master prefix reconciliation failed")
     status["verified_final_prefix_count"]=final_prod_prefix
+    status["phase"]="verified"
     status["completed"]=True
     status["finished_at"]=datetime.datetime.now(datetime.timezone.utc).isoformat()
     save()
@@ -148,3 +134,4 @@ def main():
         "new_details":status["new_details"],"publication_enabled":False}),flush=True)
 
 if __name__=="__main__":main()
+

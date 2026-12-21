@@ -1,0 +1,29 @@
+name: Validate MOI P0 recovery (no credentials)
+on:
+  push:
+    branches: [preview/p0-moi-history-recovery]
+    paths:
+      - 'scripts/moi_production_recovery_gate.py'
+      - 'scripts/moi_historical_prefix_verify.py'
+      - 'scripts/moi_production_historical_bounded.py'
+      - 'scripts/moi_production_recovery_report.py'
+      - 'tests/test_moi_p0_recovery.py'
+      - '.github/workflows/moi-p0-recovery-validate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-recovery-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline simulated recovery tests
+        run: python -m unittest discover -s tests -p test_moi_p0_recovery.py -v
+      - name: Python syntax check
+        run: python -m py_compile scripts/moi_production_recovery_gate.py scripts/moi_historical_prefix_verify.py scripts/moi_production_historical_bounded.py scripts/moi_production_recovery_report.py

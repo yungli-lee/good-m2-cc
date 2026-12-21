@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 80184ecacbfb2d0be9e071c85b576c62293ab843
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -29,10 +29,10 @@ jobs:
         id: gate
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/moi_production_cooldown_gate.py
+        run: python scripts/moi_production_recovery_gate.py
   paced-resume:
     needs: cooldown
-    if: needs.cooldown.outputs.proceed == 'true'
+    if: github.ref == 'refs/heads/main' && needs.cooldown.outputs.proceed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -63,7 +63,7 @@ jobs:
         run: PYTHONPATH="$GITHUB_WORKSPACE/scripts" python reviewed-runner/scripts/moi_production_historical_bounded.py
       - name: Write Chinese verified import report
         if: always()
-        run: python scripts/moi_production_report.py
+        run: python reviewed-runner/scripts/moi_production_recovery_report.py
       - name: Preserve complete/partial audit trail
         if: always()
         uses: actions/upload-artifact@v4
@@ -73,3 +73,4 @@ jobs:
             /tmp/moi-paced-resume-report.json
             /tmp/moi-production-import-report.md
           retention-days: 90
+
