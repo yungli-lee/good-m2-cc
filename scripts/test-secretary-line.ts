@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {intakeEvent,extractLinks,imageMime,safeFileName,readLimited} from "../lib/secretary-line.ts";
+const source={type:"user",userId:"U"+"a".repeat(32)};
+const base={type:"message",source,message:{id:"1234",type:"text",text:"看 https://example.com/a"}};
+assert.equal(intakeEvent(base)?.kind,"text");assert.equal(intakeEvent({...base,source:{...source,type:"group"}}),null);assert.equal(intakeEvent({...base,message:{id:"../../a",type:"file"}}),null);
+assert.equal(intakeEvent({...base,message:{id:"12",type:"file",fileName:"../報告.pdf"}})?.name,".._報告.pdf");
+assert.deepEqual(extractLinks("看 https://example.com/a。http://user:pass@example.com"),["https://example.com/a"]);
+assert.equal(imageMime(new Uint8Array([255,216,255])),"image/jpeg");assert.equal(imageMime(new Uint8Array([60,115,99])) ,null);
+assert.equal(safeFileName("a/b"),"a_b");assert.equal((await readLimited(new Response(new Uint8Array([1,2])),2)).length,2);await assert.rejects(()=>readLimited(new Response(new Uint8Array([1,2,3])),2));
+console.log("secretary LINE tests passed");
