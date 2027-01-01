@@ -6,13 +6,13 @@ export function conciergeEnv() {
   const model = (process.env.CONCIERGE_AI_MODEL || env?.CONCIERGE_AI_MODEL || "gpt-4.1-mini-2025-04-14").trim();
   return { key, model: /^[a-zA-Z0-9.-]{1,80}$/.test(model) ? model : "gpt-4.1-mini-2025-04-14" };
 }
-export async function modelJson(instructions: string, input: unknown) {
+export async function modelJson(instructions: string, input: unknown, maxOutputTokens = 900) {
   const { key, model } = conciergeEnv();
   if (!key) throw new Error("missing_model");
   const response = await fetch("https://api.openai.com/v1/responses", {
     method: "POST", signal: AbortSignal.timeout(20000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model, store: false, instructions, input: `請依指示輸出 JSON。以下為需求資料：\n${JSON.stringify(input)}`, max_output_tokens: 900,
+    body: JSON.stringify({ model, store: false, instructions, input: `請依指示輸出 JSON。以下為需求資料：\n${JSON.stringify(input)}`, max_output_tokens: maxOutputTokens,
       text: { format: { type: "json_object" } } })
   });
   if (!response.ok) {

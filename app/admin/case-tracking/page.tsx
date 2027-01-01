@@ -44,7 +44,7 @@ export default async function CaseTrackingPage({searchParams}:Props){
  const href=(patch:Record<string,string>)=>"/admin/case-tracking?"+new URLSearchParams({kind,q,filter,...patch}).toString();
  const selected=validTrackingId(query.id||"")?all.find(x=>x.c.id===query.id):undefined;
  return <main className="section"><div className="container">
- <div className="actions" style={{justifyContent:"space-between"}}><h1>案件追蹤與回報</h1><Link className="button ghost" href="/admin/sales-tasks">跟進待辦／安排時間</Link></div>
+ <div className="actions" style={{justifyContent:"space-between"}}><h1>案件追蹤與回報</h1><Link className="button" href="/admin/case-tracking/quick-entry">AI 口述快速登錄</Link><Link className="button ghost" href="/admin/sales-tasks">跟進待辦／安排時間</Link></div>
  <div className="actions"><Link className={kind==="property"?"button":"button ghost"} href="/admin/case-tracking?kind=property">物件／賣方</Link><Link className={kind==="person"?"button":"button ghost"} href="/admin/case-tracking?kind=person">客戶／買方</Link></div>
  <p className="muted">在售物件與進行中客戶以每 7 天追蹤為原則。未回報不代表未曾聯繫；舊歷程仍保留於原案件。編輯者依既有任務權限查看自己的紀錄。</p>
  {query.saved?<p className="notice" role="status">已新增回報紀錄。</p>:null}
@@ -54,7 +54,7 @@ export default async function CaseTrackingPage({searchParams}:Props){
  {["overdue","today","missing","current","inactive"].map(s=><Link key={s} className="card" href={href({filter:s})}><div className="card-body"><p className="muted">{labels[s]}</p><strong style={{fontSize:"1.7rem"}}>{all.filter(x=>x.state===s).length}</strong></div></Link>)}
  </div>
  {selected?<section className="card" style={{marginBottom:18}}><div className="card-body">
- <div className="actions" style={{justifyContent:"space-between"}}><h2 style={{margin:0}}>{selected.c.label}</h2><Link className="button ghost" href={kind==="property"?"/admin/properties/"+selected.c.id+"/edit":"/admin/people/"+selected.c.id}>原案件資料／舊歷程</Link></div>
+ <div className="actions" style={{justifyContent:"space-between"}}><h2 style={{margin:0}}>{selected.c.label}</h2><Link className="button" href={`/admin/case-tracking/quick-entry?kind=${kind}&id=${selected.c.id}`}>口述此案件</Link><Link className="button ghost" href={kind==="property"?"/admin/properties/"+selected.c.id+"/edit":"/admin/people/"+selected.c.id}>原案件資料／舊歷程</Link></div>
  <p className="muted">最近有效回報：{selected.latest?.completed_at?time(selected.latest.completed_at):"尚無結構化紀錄"}　下次回報：{selected.next||"未設定"}</p>
  <form action={recordCaseReport} className="form-grid">
  <input type="hidden" name="kind" value={kind}/><input type="hidden" name="id" value={selected.c.id}/>
