@@ -117,6 +117,7 @@ export default async function EditPropertyPage({ params, searchParams }: Props) 
             )}
             <div className="actions">
               <Link className="button ghost" href="/admin/properties">返回物件列表</Link>
+              <Link className="button" href={`/admin/case-tracking?kind=property&id=${id}`}>追蹤／回報</Link>
             </div>
           </div>
         </div>
