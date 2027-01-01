@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {agendaItems,partitionAgenda,reminderSlots,reportQueue,ownerReportDraft} from "../lib/ai-secretary.ts";
+import type {SecretaryTask} from "../lib/ai-secretary.ts";
+import type {TrackingCase} from "../lib/case-tracking.ts";
+const c:TrackingCase={id:"p",label:"福興農地",detail:"",kind:"property",status:"published"};
+const base:SecretaryTask={id:"1",title:"拜訪",task_type:"showing",status:"open",due_at:"2027-01-01T02:00:00Z",showing_at:"2027-01-02T05:00:00Z",showing_status:"confirmed",property_id:"p",person_id:null,notes:"內部備註，勿揭露底價",completed_at:null,assigned_to:"u",priority:"normal"};
+const items=agendaItems([base,{...base,id:"2",assigned_to:"other"},{...base,id:"3",status:"cancelled"}],"u");
+assert.equal(items.length,2);assert.equal(partitionAgenda(items,"2027-01-01").today.length,1);assert.equal(partitionAgenda(items,"2027-01-01").tomorrow.length,1);
+assert.deepEqual(reminderSlots("2027-01-02T05:00:00Z"),["2027-01-01T00:00:00.000Z","2027-01-02T04:00:00.000Z"]);
+assert.equal(reportQueue([c],[base],"2027-01-01")[0].state,"missing");
+const done={...base,status:"completed",showing_status:"completed",completed_at:"2026-12-31T03:00:00Z"};
+const draft=ownerReportDraft(c,[base,done],"2027-01-01");
+assert.equal(draft.showing,1);assert.ok(!draft.text.includes("底價"));assert.ok(draft.text.includes("【"));
+assert.equal(agendaItems([{...base,showing_status:"cancelled"}],"u").length,1);
+assert.equal(reportQueue([{...c,status:"archived"}],[base],"2027-01-01").length,0);
+console.log("AI secretary tests passed");

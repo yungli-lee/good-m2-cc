@@ -87,6 +87,7 @@ export default async function PersonDetailPage({ params, searchParams }: Props) 
           </div>
           <div className="actions">
             <Link className="button ghost" href="/admin/people">返回列表</Link>
+            <Link className="button ghost" href={`/admin/case-tracking?kind=person&id=${id}`}>追蹤／回報</Link>
             <Link className="button" href={`/admin/people/${person.id}/edit`}>編輯</Link>
           </div>
         </div>

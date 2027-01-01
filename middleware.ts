@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { CookieOptions } from "@supabase/ssr";
 import { getSupabaseEnv, isSupabaseEnvDebugAllowed } from "@/lib/supabase/env";
 import { isAdminRole } from "@/types/auth/admin";
+import {sheepPath,sheepLoginUrl,sheepLoginNext} from "@/lib/sheep-app";
 
 type SupabaseCookie = {
   name: string;
@@ -15,6 +16,8 @@ export async function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-good-m2-pathname", path);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
+  const fromSheep = sheepPath(path);
+  if(fromSheep) response.headers.set("Cache-Control","private, no-store");
   const isAdminPath = path.startsWith("/admin") || path.startsWith("/api/admin");
   const isAdminLoginPath = path === "/admin/login" || path === "/admin/login/";
   const isAdminPendingPath = path === "/admin/pending" || path === "/admin/pending/";
@@ -31,7 +34,7 @@ export async function middleware(request: NextRequest) {
       return NextResponse.json({ error: "Auth service is not configured" }, { status: 503 });
     }
 
-    return NextResponse.redirect(new URL("/admin/login?error=auth_not_configured", request.url));
+    return NextResponse.redirect(new URL(sheepLoginUrl("auth_not_configured",fromSheep), request.url));
   }
 
   const supabase = createServerClient(
@@ -64,7 +67,7 @@ export async function middleware(request: NextRequest) {
     if(!Number.isFinite(expiry)||Date.now()>=expiry){
       await supabase.auth.signOut();
       if(path.startsWith("/api/admin"))return NextResponse.json({error:"Temporary password expired"},{status:403});
-      const expiredResponse=NextResponse.redirect(new URL("/admin/login?error=temporary_password_expired",request.url));
+      const expiredResponse=NextResponse.redirect(new URL(sheepLoginUrl("temporary_password_expired",fromSheep),request.url));
       response.cookies.getAll().forEach(cookie=>expiredResponse.cookies.set(cookie));
       return expiredResponse;
     }
@@ -80,14 +83,14 @@ export async function middleware(request: NextRequest) {
     if (!data.user) return response;
     if (deletedAt) return response;
     if (mustChangePassword) return NextResponse.redirect(new URL("/admin/account?section=password",request.url));
-    return isAdminRole(role) ? NextResponse.redirect(new URL("/admin", request.url)) : NextResponse.redirect(new URL("/admin/pending", request.url));
+    return isAdminRole(role) ? NextResponse.redirect(new URL(sheepLoginNext(request.nextUrl.searchParams.get("next")), request.url)) : NextResponse.redirect(new URL("/admin/pending", request.url));
   }
 
   if (!data.user) {
     if (path.startsWith("/api/admin")) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    return NextResponse.redirect(new URL("/admin/login", request.url));
+    return NextResponse.redirect(new URL(sheepLoginUrl(undefined,fromSheep), request.url));
   }
 
   if (path.startsWith("/api/admin")) {

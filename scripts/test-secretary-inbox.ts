@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import {parseInboxSegments,selectedInboxText} from "../lib/secretary-inbox.ts";
+const raw="早上游泳兩小時。下午回報屋主。明天安排網站維護。";
+const parts=[{kind:"life",text:"早上游泳兩小時。"},{kind:"case",text:"下午回報屋主。"},{kind:"work",text:"明天安排網站維護。"}];
+assert.deepEqual(parseInboxSegments({segments:parts},raw),parts);
+assert.equal(selectedInboxText(raw,parts,"1"),"下午回報屋主。");
+assert.equal(selectedInboxText(raw,parts,undefined),raw);
+assert.equal(selectedInboxText(raw,parts,"4"),"");
+assert.throws(()=>parseInboxSegments({segments:[parts[0],parts[2]]},raw));
+assert.throws(()=>parseInboxSegments({segments:[parts[1],parts[0],parts[2]]},raw));
+assert.equal(parseInboxSegments({segments:[{kind:"bogus",text:raw}]},raw)[0].kind,"unknown");
+console.log("secretary inbox tests passed");

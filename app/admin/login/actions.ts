@@ -6,12 +6,14 @@ import { recordAuditLog } from "@/lib/audit/audit-log";
 import { getRequestMeta } from "@/lib/security/request";
 import { summarizeDevice } from "@/lib/security/device";
 import { isAdminRole } from "@/types/auth/admin";
+import {sheepLoginNext,sheepLoginUrl,sheepLoginTarget} from "@/lib/sheep-app";
 
 export async function loginAction(formData: FormData) {
+  const fromSheep=formData.get("next")===sheepLoginTarget;
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
   if (!email || !password) {
-    redirect("/admin/login?error=login_failed");
+    redirect(sheepLoginUrl("login_failed",fromSheep));
   }
 
   let supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>;
@@ -19,7 +21,7 @@ export async function loginAction(formData: FormData) {
     supabase = await createSupabaseServerClient();
   } catch (error) {
     if (error instanceof Error && error.message === "auth_not_configured") {
-      redirect("/admin/login?error=auth_not_configured");
+      redirect(sheepLoginUrl("auth_not_configured",fromSheep));
     }
     throw error;
   }
@@ -35,14 +37,14 @@ export async function loginAction(formData: FormData) {
       result: "failed",
       reason: "invalid_credentials"
     });
-    redirect("/admin/login?error=login_failed");
+    redirect(sheepLoginUrl("login_failed",fromSheep));
   }
 
   if(data.user.app_metadata?.must_change_password === true){
     const expires=Date.parse(String(data.user.app_metadata.temp_password_expires_at||""));
     if(!Number.isFinite(expires)||Date.now()>expires){
       await supabase.auth.signOut();
-      redirect("/admin/login?error=temporary_password_expired");
+      redirect(sheepLoginUrl("temporary_password_expired",fromSheep));
     }
   }
 
@@ -54,7 +56,7 @@ export async function loginAction(formData: FormData) {
 
   if (profileError) {
     console.error("login_profile_query_failed", { userId: data.user.id, code: profileError.code });
-    redirect("/admin/login?error=login_failed");
+    redirect(sheepLoginUrl("login_failed",fromSheep));
   }
 
   if (profile?.deleted_at) {
@@ -70,7 +72,7 @@ export async function loginAction(formData: FormData) {
       reason: "disabled_profile"
     });
     await supabase.auth.signOut();
-    redirect("/admin/login?error=forbidden");
+    redirect(sheepLoginUrl("forbidden",fromSheep));
   }
 
   const { ipHash, userAgent } = await getRequestMeta();
@@ -115,7 +117,7 @@ export async function loginAction(formData: FormData) {
     result: "success"
   });
 
-  redirect(data.user.app_metadata?.must_change_password === true ? "/admin/account?section=password" : "/admin");
+  redirect(data.user.app_metadata?.must_change_password === true ? "/admin/account?section=password" : sheepLoginNext(formData.get("next")));
 }
 
 export async function logoutAction() {

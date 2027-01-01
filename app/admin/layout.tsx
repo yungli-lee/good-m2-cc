@@ -4,6 +4,7 @@ import { getCurrentProfile } from "@/lib/auth";
 import { canManageUsers } from "@/lib/auth/permissions";
 import { hasSupabaseConfig } from "@/lib/supabase/server";
 import { logoutAction } from "./login/actions";
+import {sheepPath} from "@/lib/sheep-app";
 
 export const dynamic = "force-dynamic";
 export const runtime = "edge";
@@ -13,7 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const pathname = headerStore.get("x-good-m2-pathname") || "";
   const current = hasSupabaseConfig() ? await getCurrentProfile() : null;
 
-  if (!current || pathname === "/admin/login" || pathname === "/admin/login/" || pathname === "/admin/pending" || pathname === "/admin/pending/") {
+  if (sheepPath(pathname) || !current || pathname === "/admin/login" || pathname === "/admin/login/" || pathname === "/admin/pending" || pathname === "/admin/pending/") {
     return <>{children}</>;
   }
   const accountLabel = current.profile.display_name || current.profile.email || current.user.email || "我的帳號";
@@ -26,7 +27,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             後台管理
           </Link>
           <nav className="nav" aria-label="後台導覽">
+            {["editor","admin","owner"].includes(current.profile.role) ? <><Link href="/admin/ai-secretary">小羊 AI 秘書</Link><Link href="/admin/ai-secretary/app">小羊 App</Link></> : null}
             <Link href="/admin/properties">物件管理</Link>
+            {["editor","admin","owner"].includes(current.profile.role) ? <Link href="/admin/case-tracking">案件追蹤</Link> : null}
             <Link href="/admin/people">客戶 / People</Link>
             <Link href="/admin/crm/requirements">客需管理</Link>
             <Link href="/admin/knowledge">知識管理</Link>

@@ -29,6 +29,7 @@ export default async function AdminIndexPage() {
         <div className="actions" style={{ justifyContent: "space-between", marginBottom: 18 }}>
           <div>
             <h1 style={{ margin: 0 }}>勇美銷售工作台</h1>
+            <p><Link className="button" href="/admin/ai-secretary">開啟 小羊・今日工作簡報</Link></p>
             <p className="muted">委託物件 × 買方需求，雙軌推進。第一版提供現有資料摘要與快速入口；跟進任務與帶看確認流程將在下一階段加入。</p>
           </div>
         </div>
@@ -56,6 +57,7 @@ export default async function AdminIndexPage() {
             <h2 style={{ marginTop: 0 }}>今日銷售行動</h2>
             <p className="muted">先從現有 CRM 與物件紀錄推進。待辦截止日、帶看是否確認與屋主回報尚未完成結構化統計，不會用猜測數字冒充實際進度。</p>
             <div className="actions">
+              <Link className="button" href="/admin/case-tracking">案件追蹤與回報</Link>
               <Link className="button" href="/admin/sales-tasks">銷售跟進任務</Link>
               <Link className="button" href="/admin/people">跟進買方</Link>
               <Link className="button" href="/admin/crm/requirements">媒合客需</Link>
