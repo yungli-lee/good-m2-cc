@@ -29,7 +29,7 @@ export default async function AdminIndexPage() {
         <div className="actions" style={{ justifyContent: "space-between", marginBottom: 18 }}>
           <div>
             <h1 style={{ margin: 0 }}>勇美銷售工作台</h1>
-            <p><Link className="button" href="/admin/ai-secretary">開啟 AI 小秘書今日工作簡報</Link></p>
+            <p><Link className="button" href="/admin/ai-secretary">開啟 小羊・今日工作簡報</Link></p>
             <p className="muted">委託物件 × 買方需求，雙軌推進。第一版提供現有資料摘要與快速入口；跟進任務與帶看確認流程將在下一階段加入。</p>
           </div>
         </div>

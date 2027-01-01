@@ -26,7 +26,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             後台管理
           </Link>
           <nav className="nav" aria-label="後台導覽">
-            {["editor","admin","owner"].includes(current.profile.role) ? <Link href="/admin/ai-secretary">AI 小秘書</Link> : null}
+            {["editor","admin","owner"].includes(current.profile.role) ? <Link href="/admin/ai-secretary">小羊 AI 秘書</Link> : null}
             <Link href="/admin/properties">物件管理</Link>
             {["editor","admin","owner"].includes(current.profile.role) ? <Link href="/admin/case-tracking">案件追蹤</Link> : null}
             <Link href="/admin/people">客戶 / People</Link>

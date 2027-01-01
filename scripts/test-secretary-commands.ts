@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {secretaryCommand,briefingDate,secretaryName} from "../lib/secretary-commands.ts";
+assert.equal(secretaryName,"小羊");
+assert.equal(secretaryCommand("小羊"),"help");
+assert.equal(secretaryCommand("小羊 今日行程"),"today");
+assert.equal(secretaryCommand("小羊　待辦"),"todo");
+assert.equal(secretaryCommand("小羊回報！"),"report");
+assert.equal(secretaryCommand("小羊，今天拜訪屋主，請記錄"),null);
+assert.equal(secretaryCommand("小羊 回報屋主進度，下週聯絡"),null);
+assert.deepEqual(briefingDate(new Date("2026-12-31T16:00:00Z")),{day:"2027-01-01",start:"2026-12-31T16:00:00.000Z",end:"2027-01-01T16:00:00.000Z",tomorrow:"2027-01-02",tomorrowEnd:"2027-01-02T16:00:00.000Z"});
+console.log("小羊 command tests passed");

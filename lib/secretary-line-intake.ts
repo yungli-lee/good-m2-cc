@@ -1,6 +1,8 @@
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {intakeEvent,readLimited,imageMime,maxBytes,secretaryBucket,validLineUser} from "@/lib/secretary-line";
 import type {LineEvent} from "@/lib/secretary-line";
+import {secretaryCommand} from "@/lib/secretary-commands";
+import {secretaryCommandReply} from "@/lib/secretary-line-commands";
 // Do not use legacy fallback recipients for incoming private data. A sender must map to exactly one account.
 export async function boundOperator(db:SupabaseClient,lineId:string){
  if(!validLineUser(lineId))return null;
@@ -11,6 +13,11 @@ export async function boundOperator(db:SupabaseClient,lineId:string){
 export async function receiveSecretaryLine(db:SupabaseClient,event:LineEvent,token:string,siteUrl:string){
  const item=intakeEvent(event);if(!item)return "ignored";
  const uid=await boundOperator(db,item.user);if(!uid)return "ignored";
+ const command=item.kind==="text"?secretaryCommand(item.text):null;
+ if(command){
+ if(event.replyToken&&token){const message=await secretaryCommandReply(db,uid,command,siteUrl);await fetch("https://api.line.me/v2/bot/message/reply",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({replyToken:event.replyToken,messages:[{type:"text",text:message}]}),signal:AbortSignal.timeout(7000)}).catch(()=>null);}
+ return "command";
+ }
  const captured=await db.rpc("secretary_capture_line_message",{p_user_id:uid,p_message_id:item.messageId,p_kind:item.kind,p_raw_text:item.text,p_file_name:item.name});
  if(captured.error)throw Error("capture_failed");const id=captured.data as string|null;if(!id)return "ignored";
  const row=await db.from("secretary_line_messages").select("status").eq("inbox_id",id).eq("user_id",uid).single();if(row.error)throw Error("metadata_failed");
@@ -40,7 +47,7 @@ export async function receiveSecretaryLine(db:SupabaseClient,event:LineEvent,tok
  if(event.replyToken&&token){
  const message=status==="stored"?"已收到附件並保存至私人收件匣。":status==="not_applicable"?"已記下文字／連結。":"已保存附件紀錄，但檔案未成功取得，請重新傳送（單檔上限 10 MB）。";
  // Acknowledgement only; never return sensitive content in the reply. LINE reply tokens are single-use.
- await fetch("https://api.line.me/v2/bot/message/reply",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({replyToken:event.replyToken,messages:[{type:"text",text:message+"\n"+siteUrl+"/admin/ai-secretary/inbox"}]}),signal:AbortSignal.timeout(7000)}).catch(()=>null);
+ await fetch("https://api.line.me/v2/bot/message/reply",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({replyToken:event.replyToken,messages:[{type:"text",text:"小羊："+message+"\n"+siteUrl+"/admin/ai-secretary/inbox"}]}),signal:AbortSignal.timeout(7000)}).catch(()=>null);
  }
  return "captured";
 }
