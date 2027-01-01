@@ -2,7 +2,7 @@ import { addDays,taipeiDay,trackingSummary } from "./case-tracking.ts";
 import type { TrackingCase,TrackingTask } from "./case-tracking.ts";
 export type SecretaryTask=TrackingTask&{showing_at:string|null;showing_status:string|null;assigned_to:string|null;priority:string};
 export type AgendaItem={id:string;title:string;at:string;kind:"task"|"showing";status:string;propertyId:string|null;personId:string|null};
-export const secretaryDefaults={briefingTime:"07:00",previousDay:true,leadMinutes:60,timezone:"Asia/Taipei"} as const;
+export const secretaryDefaults={briefingTime:"08:00",previousDay:true,leadMinutes:60,timezone:"Asia/Taipei"} as const;
 export function agendaItems(tasks:SecretaryTask[],userId:string){
  const items:AgendaItem[]=[];
  for(const t of tasks){
@@ -18,7 +18,7 @@ export function partitionAgenda(items:AgendaItem[],today:string){
 export function reminderSlots(eventAt:string,leadMinutes:number=secretaryDefaults.leadMinutes){
  const date=Date.parse(eventAt);if(!Number.isFinite(date)||!Number.isInteger(leadMinutes)||leadMinutes<5||leadMinutes>1440)return [];
  const d=taipeiDay(eventAt);
- return [new Date(addDays(d,-1)+"T07:00:00+08:00").toISOString(),new Date(date-leadMinutes*60000).toISOString()].sort((a,b)=>Date.parse(a)-Date.parse(b));
+ return [new Date(addDays(d,-1)+"T"+secretaryDefaults.briefingTime+":00+08:00").toISOString(),new Date(date-leadMinutes*60000).toISOString()].sort((a,b)=>Date.parse(a)-Date.parse(b));
 }
 export function reportQueue(cases:TrackingCase[],tasks:SecretaryTask[],today:string){
  const rank:Record<string,number>={overdue:0,today:1,missing:2,current:3,inactive:4};
