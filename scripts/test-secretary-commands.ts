@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
-import {secretaryCommand,briefingDate,secretaryName} from "../lib/secretary-commands.ts";
+import {secretaryCommand,briefingDate,secretaryName,secretaryNickname} from "../lib/secretary-commands.ts";
 assert.equal(secretaryName,"小羊");
+assert.equal(secretaryNickname,"小羊咩咩");
+assert.equal(secretaryCommand("小羊咩咩"),"help");
+assert.equal(secretaryCommand("小羊咩咩，今日行程"),"today");
+assert.equal(secretaryCommand("小羊咩咩 待辦"),"todo");
+assert.equal(secretaryCommand("小羊咩咩 回報"),"report");
+assert.equal(secretaryCommand("小羊咩咩，今天游泳兩小時"),null);
 assert.equal(secretaryCommand("小羊"),"help");
 assert.equal(secretaryCommand("小羊 今日行程"),"today");
 assert.equal(secretaryCommand("小羊　待辦"),"todo");
