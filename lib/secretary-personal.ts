@@ -1,6 +1,6 @@
 import { taipeiDay } from "./case-tracking.ts";
 import { validDay } from "./case-tracking-dictation.ts";
-export const categories={swimming:"游泳",cycling:"公路車",exercise:"其他運動",rest:"休息",personal:"個人行程",other:"其他"} as const;
+export const categories={swimming:"游泳",cycling:"公路車",exercise:"其他運動",rest:"休息",personal:"個人行程",work:"工作紀要／獨立待辦",other:"其他"} as const;
 export type Category=keyof typeof categories;
 export type PersonalDraft={category:Category|"";date:string;startTime:string;durationMinutes:string;distanceKm:string;status:"planned"|"completed"|"cancelled"|"";notes:string;source:string};
 export const routineDefaults={briefingTime:"08:00",morningTime:"05:00",routineEnabled:false};

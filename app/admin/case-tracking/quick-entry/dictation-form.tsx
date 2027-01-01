@@ -3,8 +3,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { dictationTypes,manualDraft,matchCaseHint,validateDraft,draftNotes } from "@/lib/case-tracking-dictation";
 import type { CaseOption,EditableDraft,ParsedDraft } from "@/lib/case-tracking-dictation";
-export default function DictationForm({options,today,initial}:{options:CaseOption[];today:string;initial?:CaseOption}){
- const [text,setText]=useState("");const [entries,setEntries]=useState<EditableDraft[]>([]);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");const [saved,setSaved]=useState(false);
+export default function DictationForm({options,today,initial,initialText=""}:{options:CaseOption[];today:string;initial?:CaseOption;initialText?:string}){
+ const [text,setText]=useState(initialText);const [entries,setEntries]=useState<EditableDraft[]>([]);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");const [saved,setSaved]=useState(false);
  function editable(d:ParsedDraft,allowInitial=false):EditableDraft{
  return {...d,id:crypto.randomUUID(),nextId:crypto.randomUUID(),propertyId:matchCaseHint(d.propertyHint,options,"property")||(allowInitial&&!d.propertyHint&&!d.personHint&&initial?.kind==="property"?initial.id:""),personId:matchCaseHint(d.personHint,options,"person")||(allowInitial&&!d.propertyHint&&!d.personHint&&initial?.kind==="person"?initial.id:""),createNext:false};
  }
@@ -48,6 +48,6 @@ export default function DictationForm({options,today,initial}:{options:CaseOptio
  <p className="muted">{draftNotes(d).length}/2000 字　{validateDraft(d,today)||"欄位已齊，可儲存"}</p>
  </fieldset></div></section>)}
  {entries.length>0&&!saved?<div className="actions"><button className="button" type="button" disabled={busy||entries.some(d=>!!validateDraft(d,today))} onClick={save}>確認並依序儲存 {entries.length} 筆紀錄</button><Link className="button ghost" href="/admin/case-tracking">取消／返回</Link></div>:null}
- {saved?<div className="actions"><Link className="button" href="/admin/case-tracking">前往查閱案件紀錄</Link><button className="button ghost" type="button" onClick={()=>{setText("");setEntries([]);setSaved(false);setMessage("");}}>下一段口述</button></div>:null}
+ {saved?<div className="actions"><Link className="button" href="/admin/case-tracking">前往查閱案件紀錄</Link><Link className="button ghost" href="/admin/ai-secretary/inbox">返回隨手記</Link><button className="button ghost" type="button" onClick={()=>{setText("");setEntries([]);setSaved(false);setMessage("");}}>下一段口述</button></div>:null}
  </div>;
 }
