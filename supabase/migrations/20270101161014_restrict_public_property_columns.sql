@@ -1,0 +1,5 @@
+-- Public readers can only SELECT fields used by the public listing surface.
+-- Authenticated users must satisfy the existing staff-only SELECT policy.
+REVOKE SELECT ON TABLE public.properties FROM anon, PUBLIC;
+GRANT SELECT (id, slug, title, address_public, city, district, transaction_type, rent_monthly, deposit_months, minimum_lease_months, rental_equipment, lease_notarization_required, price, land_area_ping, building_area_ping, layout, age, orientation, floor, property_type, building_subtype, main_building_area_ping, auxiliary_building_area_ping, shared_area_ping, parking_area_ping, above_ground_floors, basement_floors, parking_arrangement, management_fee, management_fee_payment, current_usage, completion_date, community_name, total_units, elevator_count, units_per_floor, highlights, description, status, is_featured, sort_order, seo_title, meta_description, og_image_url, canonical_url, published_at, created_at, updated_at, deleted_at) ON TABLE public.properties TO anon;
+ALTER POLICY "public read published properties" ON public.properties TO anon USING (status = 'published' AND deleted_at IS NULL AND published_at IS NOT NULL);
